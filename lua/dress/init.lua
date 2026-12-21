@@ -13,7 +13,6 @@ local m = {}
 ---@type DressOpts
 local plugin_opts = {
 	win_opts = {
-		relative = 'cursor',
 		width = 30,
 		height = 1,
 		row = 1,
@@ -58,15 +57,22 @@ end
 
 ---@param bufnr integer
 ---@param title string?
-local function make_window(bufnr, title)
-	local win_opts = plugin_opts.win_opts
+local function make_window(opts, bufnr, title)
+	local win_opts = vim.deepcopy(plugin_opts.win_opts)
+	win_opts.width = math.max(win_opts.width, #title + plugin_opts.title_padding * 2)
+
+	win_opts.relative = 'cursor'
+	if opts.scope == 'editor' then
+		win_opts.relative = 'editor'
+  		win_opts.row = math.floor((vim.o.lines - 3) / 2)
+  		win_opts.col = math.floor((vim.o.columns - win_opts.width) / 2)
+	end
 	---@cast win_opts -?
 	local border_enabled = win_opts.border and win_opts.border ~= 'none'
 	if border_enabled and title then
 		local title = vim.trim(title)
 		local padding = (' '):rep(plugin_opts.title_padding)
 		win_opts.title = padding .. title .. padding
-		win_opts.width = math.max(win_opts.width, #title + plugin_opts.title_padding * 2)
 	else
 		win_opts.title_pos = nil
 	end
@@ -139,7 +145,7 @@ function m.input(opts, on_confirm)
 		replace_buf_text(bufnr, default)
 	end
 
-	local window = make_window(bufnr, prompt)
+	local window = make_window(opts, bufnr, prompt)
 
 	set_cursor_last_line(window)
 	vim.cmd('startinsert!')
